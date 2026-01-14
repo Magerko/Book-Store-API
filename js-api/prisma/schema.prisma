@@ -1,0 +1,73 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  ADMIN
+  USER
+}
+
+model Author {
+  id         Int       @id @default(autoincrement())
+  name       String    @unique @db.VarChar(255)
+  bio        String?
+  birth_date DateTime? @db.Date
+
+  books Book[]
+
+  @@map("authors")
+}
+
+model Book {
+  id             Int      @id @default(autoincrement())
+  title          String   @unique @db.VarChar(255)
+  description    String   @db.Text
+  price          Int
+  stock_quantity Int      @default(0)
+  author_id      Int
+  created_at     DateTime @default(now())
+
+  author Author  @relation(fields: [author_id], references: [id])
+  orders Order[]
+
+  @@index(fields: [author_id], map: "ix_books_author_id")
+  @@map("books")
+}
+
+model User {
+  id       Int      @id @default(autoincrement())
+  username String   @unique @db.VarChar(100)
+  email    String   @unique @db.VarChar(255)
+  password String   @db.VarChar(255)
+  role     UserRole @default(USER)
+
+  orders Order[]
+
+  @@map("users")
+}
+
+model Order {
+  id          Int      @id @default(autoincrement())
+  user_id     Int
+  book_id     Int
+  quantity    Int
+  total_price Int
+  created_at  DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [id])
+  book Book @relation(fields: [book_id], references: [id])
+
+  @@map("orders")
+}
